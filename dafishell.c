@@ -35,9 +35,11 @@ void deleteFolder(char *b){
             WIN32_FIND_DATA FindFileData;
             HANDLE hFind = FindFirstFileA("*", &FindFileData);
             while (FindNextFileA(hFind, &FindFileData) != 0) {
-                if (!strcmp(FindFileData.cFileName, ".") || !strcmp(FindFileData.cFileName, "..")){
+                if (strcmp(FindFileData.cFileName, ".") != 0 && strcmp(FindFileData.cFileName, "..") != 0){
                     if(FindFileData.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) deleteFolder(FindFileData.cFileName);
-                    if(!DeleteFile(FindFileData.cFileName)) printLastError();
+                    else {
+                        if(!DeleteFile(FindFileData.cFileName)) printLastError();
+                    }
                 }
             }
             FindClose(hFind);
