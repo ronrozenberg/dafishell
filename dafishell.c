@@ -4,6 +4,7 @@
 #include <string.h>
 #include <windows.h>
 
+//Gets the last error code and inserts the corresponding error into message using FormatMessage() and prints.
 void printLastError(void) {
     DWORD error = GetLastError();
     char message[256];
@@ -20,34 +21,42 @@ void printLastError(void) {
 
     printf("Error: %s", message);
 }
+//Gets the name of a folder, recreates the full path and deletes all files and subdirectories with recursion.
 void deleteFolder(char *b){
-    char path[100];
-    GetCurrentDirectory(100, path);
-    char result[100 + strlen(b)];
-    snprintf(result, sizeof(result), "%s\\%s", path, b);
-    SetCurrentDirectory(result);
-    WIN32_FIND_DATA FindFileData;
-    HANDLE hFind = FindFirstFileA("*", &FindFileData);
-    while (FindNextFileA(hFind, &FindFileData) != 0) {
-        if (!strcmp(FindFileData.cFileName, ".") || !strcmp(FindFileData.cFileName, "..")) continue;
-        if(FindFileData.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) deleteFolder(FindFileData.cFileName);
-	    DeleteFile(FindFileData.cFileName);
+    char path[MAX_PATH];
+    GetCurrentDirectory(MAX_PATH, path);
+    if((strlen(path) + strlen(b))> MAX_PATH) {
+        printf("Error: Path too long!");
+    } else{
+        char result[MAX_PATH + strlen(b)];
+        snprintf(result, sizeof(result), "%s\\%s", path, b);
+        if(!SetCurrentDirectory(result)) printLastError();
+        else{
+            WIN32_FIND_DATA FindFileData;
+            HANDLE hFind = FindFirstFileA("*", &FindFileData);
+            while (FindNextFileA(hFind, &FindFileData) != 0) {
+                if (!strcmp(FindFileData.cFileName, ".") || !strcmp(FindFileData.cFileName, "..")){
+                    if(FindFileData.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) deleteFolder(FindFileData.cFileName);
+                    if(!DeleteFile(FindFileData.cFileName)) printLastError();
+                }
+            }
+            FindClose(hFind);
+            if(!SetCurrentDirectory(path)) printLastError();
+            if(!RemoveDirectory(b)) printLastError();
+        }
     }
-    FindClose(hFind);
-    SetCurrentDirectory(path);
-    RemoveDirectory(b);
 }
-
+//Main loop
 int main(){
     printf("Dafi Shell\n");
     while(true){
-        char input[100];
-        char loc[100];
-        GetCurrentDirectory(100, loc);
+        char input[MAX_PATH];
+        char loc[MAX_PATH];
+        GetCurrentDirectory(MAX_PATH, loc);
         printf("\n%s> ", loc);
         if(fgets(input, sizeof(input), stdin)!= NULL){
             input[strcspn(input, "\n")] = '\0';
-            char commandLine[100];
+            char commandLine[MAX_PATH];
             strcpy(commandLine, input);
             char *token = strtok(input, " ");
             if (token != NULL){
@@ -73,7 +82,7 @@ int main(){
                     token = strtok(NULL, " "); 
                     HANDLE h = CreateFileA(
                         token,
-                        GENERIC_READ | GENERIC_WRITE,
+                        GENERIC_READ,
                         0,
                         NULL,
                         OPEN_EXISTING, 
@@ -194,9 +203,9 @@ int main(){
                     } else if(!strcmp(a, "-f")){
                         BOOL mkf = CreateDirectory(b, NULL);
                     } else if(!strcmp(a, "-p")){
-                        char temp[100];
-                        strncpy(temp, b, 100);
-                        temp[99] = '\0';
+                        char temp[MAX_PATH];
+                        strncpy(temp, b, MAX_PATH);
+                        temp[MAX_PATH -1] = '\0';
 
                         for (char *p = temp + 1; *p; p++)
                         {
